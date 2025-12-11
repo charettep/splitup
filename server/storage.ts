@@ -23,7 +23,7 @@ import {
   type AIChatMessage,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, desc } from "drizzle-orm";
 
 // Storage interface for all database operations
 export interface IStorage {
@@ -48,18 +48,21 @@ export interface IStorage {
   getSplitPeriod(id: string): Promise<SplitPeriod | undefined>;
   createSplitPeriod(period: InsertSplitPeriod, settlementId: string): Promise<SplitPeriod>;
   updateSplitPeriod(id: string, period: Partial<InsertSplitPeriod>): Promise<SplitPeriod>;
+  deleteSplitPeriod(id: string): Promise<void>;
 
   // ============ Expenses ============
   getAllExpenses(settlementId: string): Promise<Expense[]>;
   getExpense(id: string): Promise<Expense | undefined>;
   createExpense(expense: InsertExpense, settlementId: string, ownerId: string): Promise<Expense>;
   updateExpense(id: string, expense: Partial<InsertExpense>): Promise<Expense>;
+  deleteExpense(id: string): Promise<void>;
 
   // ============ Assets ============
   getAllAssets(settlementId: string): Promise<Asset[]>;
   getAsset(id: string): Promise<Asset | undefined>;
   createAsset(asset: InsertAsset, settlementId: string, ownerId: string): Promise<Asset>;
   updateAsset(id: string, asset: Partial<InsertAsset>): Promise<Asset>;
+  deleteAsset(id: string): Promise<void>;
 
   // ============ Ledger ============
   getAllOwedLines(settlementId: string): Promise<OwedLine[]>;
@@ -193,7 +196,8 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(splitPeriods)
-      .where(eq(splitPeriods.settlementId, settlementId));
+      .where(eq(splitPeriods.settlementId, settlementId))
+      .orderBy(desc(splitPeriods.startDate));
   }
 
   async getSplitPeriod(id: string): Promise<SplitPeriod | undefined> {
@@ -218,11 +222,15 @@ export class DatabaseStorage implements IStorage {
       .set(updates)
       .where(eq(splitPeriods.id, id))
       .returning();
-    
+
     if (!period) {
       throw new Error("Split period not found");
     }
     return period;
+  }
+
+  async deleteSplitPeriod(id: string): Promise<void> {
+    await db.delete(splitPeriods).where(eq(splitPeriods.id, id));
   }
 
   // ============ Expenses ============
@@ -230,7 +238,8 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(expenses)
-      .where(eq(expenses.settlementId, settlementId));
+      .where(eq(expenses.settlementId, settlementId))
+      .orderBy(desc(expenses.date));
   }
 
   async getExpense(id: string): Promise<Expense | undefined> {
@@ -256,11 +265,15 @@ export class DatabaseStorage implements IStorage {
       .set(updates)
       .where(eq(expenses.id, id))
       .returning();
-    
+
     if (!expense) {
       throw new Error("Expense not found");
     }
     return expense;
+  }
+
+  async deleteExpense(id: string): Promise<void> {
+    await db.delete(expenses).where(eq(expenses.id, id));
   }
 
   // ============ Assets ============
@@ -268,7 +281,8 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(assets)
-      .where(eq(assets.settlementId, settlementId));
+      .where(eq(assets.settlementId, settlementId))
+      .orderBy(desc(assets.purchaseDate));
   }
 
   async getAsset(id: string): Promise<Asset | undefined> {
@@ -294,11 +308,15 @@ export class DatabaseStorage implements IStorage {
       .set(updates)
       .where(eq(assets.id, id))
       .returning();
-    
+
     if (!asset) {
       throw new Error("Asset not found");
     }
     return asset;
+  }
+
+  async deleteAsset(id: string): Promise<void> {
+    await db.delete(assets).where(eq(assets.id, id));
   }
 
   // ============ Ledger ============
@@ -306,7 +324,8 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(owedLines)
-      .where(eq(owedLines.settlementId, settlementId));
+      .where(eq(owedLines.settlementId, settlementId))
+      .orderBy(desc(owedLines.date));
   }
 
   async getOwedLine(id: string): Promise<OwedLine | undefined> {

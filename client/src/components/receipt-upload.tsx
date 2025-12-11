@@ -9,10 +9,11 @@ import { apiRequest } from "@/lib/queryClient";
 import type { OCRExtractedData, InsertExpense } from "@shared/schema";
 
 interface ReceiptUploadProps {
+  settlementId: string;
   onSuccess?: () => void;
 }
 
-export function ReceiptUpload({ onSuccess }: ReceiptUploadProps) {
+export function ReceiptUpload({ settlementId, onSuccess }: ReceiptUploadProps) {
   const { toast } = useToast();
   const [file, setFile] = useState<File | null>(null);
   const [extractedData, setExtractedData] = useState<OCRExtractedData | null>(null);
@@ -21,8 +22,8 @@ export function ReceiptUpload({ onSuccess }: ReceiptUploadProps) {
   const uploadMutation = useMutation({
     mutationFn: async (file: File) => {
       // Step 1: Get upload URL
-      const response = await apiRequest("POST", "/api/objects/upload", {}) as { uploadURL: string };
-      const { uploadURL } = response;
+      const response = await apiRequest("POST", "/api/objects/upload", {});
+      const { uploadURL } = await response.json() as { uploadURL: string };
 
       // Step 2: Upload file to object storage
       await fetch(uploadURL, {
@@ -34,10 +35,11 @@ export function ReceiptUpload({ onSuccess }: ReceiptUploadProps) {
       });
 
       // Step 3: Extract data using OCR
-      const extractedData = await apiRequest("POST", "/api/ocr/extract", {
+      const ocrResponse = await apiRequest("POST", "/api/ocr/extract", {
         fileUrl: uploadURL.split("?")[0], // Remove query params
         fileType: file.type,
-      }) as OCRExtractedData;
+      });
+      const extractedData = await ocrResponse.json() as OCRExtractedData;
 
       return { uploadURL, extractedData };
     },
@@ -99,7 +101,7 @@ export function ReceiptUpload({ onSuccess }: ReceiptUploadProps) {
         date: extractedData.date || "",
         description: extractedData.vendor || "",
         totalAmount: extractedData.totalAmount || "",
-        attachmentUrl: uploadUrl || "",
+        receiptUrl: uploadUrl || "",
       }
     : undefined;
 
@@ -172,6 +174,7 @@ export function ReceiptUpload({ onSuccess }: ReceiptUploadProps) {
           <div className="space-y-3">
             <p className="text-sm font-medium">Review & Confirm</p>
             <ExpenseForm
+              settlementId={settlementId}
               initialData={initialFormData}
               onSuccess={onSuccess}
             />

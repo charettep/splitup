@@ -111,11 +111,11 @@ export default function LedgerPage() {
           </TableHeader>
           <TableBody>
             {lines.map((line) => {
-              // owedPhilippe = amount owed TO Philippe
-              // owedEx = amount owed TO Ex
+              // owedPerson1 = amount owed TO Person1
+              // owedPerson2 = amount owed TO Person2
               const owedAmount = showOwedPhilippe
-                ? parseFloat(line.owedPhilippe)
-                : parseFloat(line.owedEx);
+                ? parseFloat(line.owedPerson1)
+                : parseFloat(line.owedPerson2);
 
               return (
                 <TableRow

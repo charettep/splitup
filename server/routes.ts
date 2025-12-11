@@ -454,20 +454,43 @@ Return the data in this exact JSON format:
     try {
       const userId = req.user.claims.sub;
       const period = await storage.getSplitPeriod(req.params.id);
-      
+
       if (!period) {
         return res.status(404).json({ error: "Split period not found" });
       }
-      
+
       // Verify user is a participant
       const participant = await storage.getParticipantByUserAndSettlement(userId, period.settlementId);
       if (!participant) {
         return res.status(403).json({ error: "You are not a participant in this settlement" });
       }
-      
+
       const updated = await storage.updateSplitPeriod(req.params.id, req.body);
       await recalculateLedger(period.settlementId);
       res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/split-periods/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const period = await storage.getSplitPeriod(req.params.id);
+
+      if (!period) {
+        return res.status(404).json({ error: "Split period not found" });
+      }
+
+      // Verify user is a participant
+      const participant = await storage.getParticipantByUserAndSettlement(userId, period.settlementId);
+      if (!participant) {
+        return res.status(403).json({ error: "You are not a participant in this settlement" });
+      }
+
+      await storage.deleteSplitPeriod(req.params.id);
+      await recalculateLedger(period.settlementId);
+      res.status(204).send();
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }
@@ -515,19 +538,43 @@ Return the data in this exact JSON format:
     try {
       const userId = req.user.claims.sub;
       const expense = await storage.getExpense(req.params.id);
-      
+
       if (!expense) {
         return res.status(404).json({ error: "Expense not found" });
       }
-      
+
       // Only owner can edit their expense
       if (expense.ownerId !== userId) {
         return res.status(403).json({ error: "You can only edit your own expenses" });
       }
-      
+
       const updated = await storage.updateExpense(req.params.id, req.body);
       await recalculateLedger(expense.settlementId);
       res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/expenses/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const expense = await storage.getExpense(req.params.id);
+
+      if (!expense) {
+        return res.status(404).json({ error: "Expense not found" });
+      }
+
+      // Only owner can delete their expense
+      if (expense.ownerId !== userId) {
+        return res.status(403).json({ error: "You can only delete your own expenses" });
+      }
+
+      // Delete ledger lines first
+      await storage.deleteOwedLinesBySource("expense", req.params.id);
+      await storage.deleteExpense(req.params.id);
+      await recalculateLedger(expense.settlementId);
+      res.status(204).send();
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }
@@ -597,16 +644,16 @@ Return the data in this exact JSON format:
     try {
       const userId = req.user.claims.sub;
       const asset = await storage.getAsset(req.params.id);
-      
+
       if (!asset) {
         return res.status(404).json({ error: "Asset not found" });
       }
-      
+
       // Only owner can update valuation
       if (asset.ownerId !== userId) {
         return res.status(403).json({ error: "You can only edit your own assets" });
       }
-      
+
       const { currentEstimatedValue, valuationDate, keptBy } = req.body;
       const updated = await storage.updateAsset(req.params.id, {
         currentEstimatedValue,
@@ -615,6 +662,30 @@ Return the data in this exact JSON format:
       });
       await recalculateLedger(asset.settlementId);
       res.json(updated);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.delete("/api/assets/:id", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const asset = await storage.getAsset(req.params.id);
+
+      if (!asset) {
+        return res.status(404).json({ error: "Asset not found" });
+      }
+
+      // Only owner can delete their asset
+      if (asset.ownerId !== userId) {
+        return res.status(403).json({ error: "You can only delete your own assets" });
+      }
+
+      // Delete ledger lines first
+      await storage.deleteOwedLinesBySource("asset", req.params.id);
+      await storage.deleteAsset(req.params.id);
+      await recalculateLedger(asset.settlementId);
+      res.status(204).send();
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }

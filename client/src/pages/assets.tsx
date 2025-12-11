@@ -88,7 +88,7 @@ export default function AssetsPage() {
   });
 
   const unresolvedCount = sortedAssets.filter(
-    (a) => !a.manualOriginalSharePhilippePct && !a.manualOriginalShareExPct
+    (a) => !a.manualOriginalPerson1SharePct && !a.manualOriginalPerson2SharePct
   ).length;
 
   return (
@@ -163,8 +163,8 @@ export default function AssetsPage() {
             const hasValuation = asset.currentEstimatedValue && asset.valuationDate;
             const isKept = asset.keptBy !== null;
             const unresolved =
-              !asset.manualOriginalSharePhilippePct &&
-              !asset.manualOriginalShareExPct;
+              !asset.manualOriginalPerson1SharePct &&
+              !asset.manualOriginalPerson2SharePct;
 
             return (
               <Card

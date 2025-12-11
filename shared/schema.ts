@@ -112,7 +112,16 @@ export const insertSplitPeriodSchema = createInsertSchema(splitPeriods, {
     const num = parseFloat(val);
     return !isNaN(num) && num >= 0 && num <= 100;
   }, "Must be between 0 and 100"),
-}).omit({ id: true, settlementId: true, createdAt: true });
+}).omit({ id: true, settlementId: true, createdAt: true }).refine((data) => {
+  const person1 = parseFloat(data.person1SharePct);
+  const person2 = parseFloat(data.person2SharePct);
+  const sum = person1 + person2;
+  // Allow for small floating point errors
+  return Math.abs(sum - 100) < 0.01;
+}, {
+  message: "Person 1 and Person 2 percentages must sum to 100",
+  path: ["person2SharePct"],
+});
 
 export type InsertSplitPeriod = z.infer<typeof insertSplitPeriodSchema>;
 export type SplitPeriod = typeof splitPeriods.$inferSelect;
@@ -147,7 +156,19 @@ export const insertExpenseSchema = createInsertSchema(expenses, {
   paidBy: z.enum(["person1", "person2"]),
   category: z.string().min(1, "Category is required"),
   description: z.string().min(1, "Description is required"),
-}).omit({ id: true, settlementId: true, ownerId: true, createdAt: true });
+}).omit({ id: true, settlementId: true, ownerId: true, createdAt: true }).refine((data) => {
+  // If manual percentages are provided, they must sum to 100
+  if (data.manualPerson1SharePct && data.manualPerson2SharePct) {
+    const person1 = parseFloat(data.manualPerson1SharePct);
+    const person2 = parseFloat(data.manualPerson2SharePct);
+    const sum = person1 + person2;
+    return Math.abs(sum - 100) < 0.01;
+  }
+  return true;
+}, {
+  message: "Manual share percentages must sum to 100",
+  path: ["manualPerson2SharePct"],
+});
 
 export type InsertExpense = z.infer<typeof insertExpenseSchema>;
 export type Expense = typeof expenses.$inferSelect;
@@ -184,7 +205,19 @@ export const insertAssetSchema = createInsertSchema(assets, {
   paidBy: z.enum(["person1", "person2"]),
   keptBy: z.enum(["person1", "person2"]).optional().nullable(),
   name: z.string().min(1, "Name is required"),
-}).omit({ id: true, settlementId: true, ownerId: true, createdAt: true });
+}).omit({ id: true, settlementId: true, ownerId: true, createdAt: true }).refine((data) => {
+  // If manual percentages are provided, they must sum to 100
+  if (data.manualOriginalPerson1SharePct && data.manualOriginalPerson2SharePct) {
+    const person1 = parseFloat(data.manualOriginalPerson1SharePct);
+    const person2 = parseFloat(data.manualOriginalPerson2SharePct);
+    const sum = person1 + person2;
+    return Math.abs(sum - 100) < 0.01;
+  }
+  return true;
+}, {
+  message: "Manual share percentages must sum to 100",
+  path: ["manualOriginalPerson2SharePct"],
+});
 
 export type InsertAsset = z.infer<typeof insertAssetSchema>;
 export type Asset = typeof assets.$inferSelect;

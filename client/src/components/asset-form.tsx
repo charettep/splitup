@@ -47,12 +47,12 @@ export function AssetForm({ asset, onSuccess }: AssetFormProps) {
       name: asset?.name || "",
       purchaseDate: asset?.purchaseDate || "",
       purchasePrice: asset?.purchasePrice || "",
-      paidBy: (asset?.paidBy || "PHILIPPE") as "PHILIPPE" | "EX",
-      manualOriginalSharePhilippePct: asset?.manualOriginalSharePhilippePct || "",
-      manualOriginalShareExPct: asset?.manualOriginalShareExPct || "",
+      paidBy: (asset?.paidBy || "person1") as "person1" | "person2",
+      manualOriginalPerson1SharePct: asset?.manualOriginalPerson1SharePct || "",
+      manualOriginalPerson2SharePct: asset?.manualOriginalPerson2SharePct || "",
       currentEstimatedValue: asset?.currentEstimatedValue || "",
       valuationDate: asset?.valuationDate || "",
-      keptBy: (asset?.keptBy || undefined) as "PHILIPPE" | "EX" | undefined,
+      keptBy: (asset?.keptBy || undefined) as "person1" | "person2" | undefined,
       notes: asset?.notes || "",
     },
   });
@@ -182,8 +182,8 @@ export function AssetForm({ asset, onSuccess }: AssetFormProps) {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="PHILIPPE">Philippe</SelectItem>
-                  <SelectItem value="EX">Ex</SelectItem>
+                  <SelectItem value="person1">Person 1</SelectItem>
+                  <SelectItem value="person2">Person 2</SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />
@@ -197,10 +197,10 @@ export function AssetForm({ asset, onSuccess }: AssetFormProps) {
             <div className="grid grid-cols-2 gap-3">
               <FormField
                 control={form.control}
-                name="manualOriginalSharePhilippePct"
+                name="manualOriginalPerson1SharePct"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Philippe %</FormLabel>
+                    <FormLabel>Person 1 %</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
@@ -210,7 +210,7 @@ export function AssetForm({ asset, onSuccess }: AssetFormProps) {
                         {...field}
                         value={field.value || ""}
                         className="font-mono"
-                        data-testid="input-manual-philippe-pct"
+                        data-testid="input-manual-person1-pct"
                       />
                     </FormControl>
                     <FormMessage />
@@ -219,10 +219,10 @@ export function AssetForm({ asset, onSuccess }: AssetFormProps) {
               />
               <FormField
                 control={form.control}
-                name="manualOriginalShareExPct"
+                name="manualOriginalPerson2SharePct"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Ex %</FormLabel>
+                    <FormLabel>Person 2 %</FormLabel>
                     <FormControl>
                       <Input
                         type="number"
@@ -232,7 +232,7 @@ export function AssetForm({ asset, onSuccess }: AssetFormProps) {
                         {...field}
                         value={field.value || ""}
                         className="font-mono"
-                        data-testid="input-manual-ex-pct"
+                        data-testid="input-manual-person2-pct"
                       />
                     </FormControl>
                     <FormMessage />
